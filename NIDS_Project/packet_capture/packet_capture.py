@@ -3,6 +3,7 @@ import argparse
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from detection_engine.detection_engine import process_packet
 
 from scapy.all import sniff, IP, IPv6, TCP, UDP, ICMP, ICMPv6EchoRequest, ICMPv6EchoReply
 
@@ -71,6 +72,8 @@ def packet_to_event(packet, interface):
     # ICMP
     elif ICMP in packet:
         event["protocol"] = "ICMP"
+        event["icmp_type"] = packet[ICMP].type
+        event["icmp_code"] = packet[ICMP].code
 
     elif ICMPv6EchoRequest in packet or ICMPv6EchoReply in packet:
         event["protocol"] = "ICMPv6"
@@ -102,21 +105,25 @@ def capture_packets(interface, output_file, packet_count=0):
     try:
         with open(output_path, "a", encoding="utf-8", buffering=1) as file:
 
-            def process_packet(packet):
+            def process_packet_callback(packet):
                 nonlocal captured_count
 
                 event = packet_to_event(packet, interface)
 
                 if event is not None:
+                    # Write packet metadata to JSONL
                     file.write(json.dumps(event) + "\n")
                     file.flush()
 
                     captured_count += 1
 
+                    # Send packet to detection engine
+                    process_packet(event)
+
 
             sniff(
                 iface=interface,
-                prn=process_packet,
+                prn=process_packet_callback,
                 store=False,
                 count=packet_count,
                 filter="ip or ip6"

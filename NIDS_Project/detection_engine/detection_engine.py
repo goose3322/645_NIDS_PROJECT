@@ -1,12 +1,27 @@
 
 import json
-from multiprocessing import Queue
 from collections import defaultdict, deque
 from datetime import datetime
 
 # Initialize dictionaries for tracking packets
-port_scan_packet_group = defaultdict(dict)
+port_scan_packet_group = {}
 syn_flood_packet_group = defaultdict(deque)
+icmp_sweep_packet_group = {}
+# dictionary of alerts that are on cooldown
+alert_cooldowns = {}
+
+def should_alert(rule, source_ip, timestamp, cooldown_seconds=30):
+    #TODO: read cooldown values from configuration file
+    NOISE_SUPPRESSION_THRESHOLD = 30  # seconds
+    alert_key = (rule, source_ip)
+
+    last_alert = alert_cooldowns.get(alert_key)
+
+    if last_alert is None or timestamp - last_alert >= cooldown_seconds:
+        alert_cooldowns[alert_key] = timestamp
+        return True
+
+    return False
 
 
 def detect_port_scan(packet):
@@ -16,7 +31,13 @@ def detect_port_scan(packet):
 
     if packet.get("protocol") != "TCP":
         return
+    
+    # Only count TCP SYN packets without ACK
+    flags = packet.get("tcp_flags") or ""
 
+    if "S" not in flags or "A" in flags:
+        return
+    
     source_ip = packet["src_ip"]
     destination_ip = packet["dst_ip"]
     destination_port = packet["dst_port"]
@@ -25,8 +46,13 @@ def detect_port_scan(packet):
         packet["timestamp"]
     ).timestamp()
 
-    # Get this source's tracked destination ports
-    ports = port_scan_packet_group[source_ip]
+    # Track ports separately for each source/destination pair
+    connection = (source_ip, destination_ip)
+
+    if connection not in port_scan_packet_group:
+        port_scan_packet_group[connection] = {}
+
+    ports = port_scan_packet_group[connection]
 
     # Remove ports outside the rolling time window
     expired_ports = [
@@ -42,11 +68,18 @@ def detect_port_scan(packet):
 
     # Check the number of unique ports contacted
     if len(ports) >= threshold:
-        print(f"Potential port scan detected from {source_ip}")
+        if should_alert("port_scan", source_ip, timestamp):
+            # TODO: Write alert to db
+            print(
+                f"Potential port scan detected: "
+                f"{source_ip} -> {destination_ip} "
+                f"({len(ports)} unique ports)"
+            )
 
-    # Remove empty source entries
+    # Remove empty connection entries
     if not ports:
-        del port_scan_packet_group[source_ip]
+        del port_scan_packet_group[connection]
+
 
 
 
@@ -81,17 +114,67 @@ def detect_syn_flood(packet):
 
     # Check how many SYN packets this source sent within the window
     if len(timestamps) >= threshold:
-        # TODO: write alert
-        print(f"Potential SYN flood detected from {source_ip}")
+        if should_alert("syn_flood", source_ip, timestamp):
+            # TODO: Write alert to db
+            print(f"Potential SYN flood detected from {source_ip}")
 
     # Remove empty queues to conserve memory
     if not timestamps:
         del syn_flood_packet_group[source_ip]
 
 
+
 def detect_icmp_sweep(packet):
-    # ICMP sweep detection logic goes here
-    pass
+    # TODO: Read threshold values from configuration file
+    threshold = 2 #We only have 2 interfaces on our sample network
+    window_seconds = 10
+
+    if packet.get("protocol") != "ICMP":
+        return
+
+    # Only count ICMP echo requests (ping requests)
+    if packet.get("icmp_type") != 8:
+        return
+
+    source_ip = packet["src_ip"]
+    destination_ip = packet["dst_ip"]
+
+    timestamp = datetime.fromisoformat(
+        packet["timestamp"]
+    ).timestamp()
+
+    # Get this source's tracked destination IPs
+    if source_ip not in icmp_sweep_packet_group:
+        icmp_sweep_packet_group[source_ip] = {}
+
+    destinations = icmp_sweep_packet_group[source_ip]
+
+    # Remove destinations outside the rolling time window
+    expired_destinations = [
+        ip for ip, ip_timestamp in destinations.items()
+        if timestamp - ip_timestamp > window_seconds
+    ]
+
+    for ip in expired_destinations:
+        del destinations[ip]
+
+    # Update timestamp for this destination
+    destinations[destination_ip] = timestamp
+
+    # Check number of unique destinations contacted
+    if len(destinations) >= threshold:
+        if should_alert("icmp_sweep", source_ip, timestamp):
+            # TODO: Write alert to db
+            print(
+                f"Potential ICMP sweep detected: "
+                f"{source_ip} contacted "
+                f"{len(destinations)} unique destinations"
+            )
+
+    # Remove empty source entries
+    if not destinations:
+        del icmp_sweep_packet_group[source_ip]
+
 
 
 def process_packet(packet):
@@ -102,17 +185,3 @@ def process_packet(packet):
     detect_icmp_sweep(packet)
 
 
-def run_detection_engine(packet_queue):
-    """Continuously receive packets from the capture process."""
-
-    print("Detection engine started...")
-
-    while True:
-        packet = packet_queue.get()
-
-        process_packet(packet)
-
-
-if __name__ == "__main__":
-    packet_queue = Queue()
-    run_detection_engine(packet_queue)
