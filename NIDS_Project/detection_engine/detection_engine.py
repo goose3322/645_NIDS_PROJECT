@@ -2,6 +2,15 @@
 import json
 from collections import defaultdict, deque
 from datetime import datetime
+from pathlib import Path
+
+
+CONFIGURATION_PATH = Path(__file__).resolve().parents[1] / "configuration.json"
+
+with CONFIGURATION_PATH.open(encoding="utf-8") as configuration_file:
+    CONFIGURATION = json.load(configuration_file)
+
+DETECTION_CONFIGURATION = CONFIGURATION["detection"]
 
 # Initialize dictionaries for tracking packets
 port_scan_packet_group = {}
@@ -10,9 +19,10 @@ icmp_sweep_packet_group = {}
 # dictionary of alerts that are on cooldown
 alert_cooldowns = {}
 
-def should_alert(rule, source_ip, timestamp, cooldown_seconds=30):
-    #TODO: read cooldown values from configuration file
-    NOISE_SUPPRESSION_THRESHOLD = 30  # seconds
+def should_alert(rule, source_ip, timestamp, cooldown_seconds=None):
+    if cooldown_seconds is None:
+        cooldown_seconds = DETECTION_CONFIGURATION["cooldown_seconds"]
+
     alert_key = (rule, source_ip)
 
     last_alert = alert_cooldowns.get(alert_key)
@@ -25,9 +35,9 @@ def should_alert(rule, source_ip, timestamp, cooldown_seconds=30):
 
 
 def detect_port_scan(packet):
-    # TODO: Read threshold values from configuration file
-    threshold = 20
-    window_seconds = 10
+    port_scan_configuration = DETECTION_CONFIGURATION["port_scan"]
+    threshold = port_scan_configuration["threshold"]
+    window_seconds = port_scan_configuration["window_seconds"]
 
     if packet.get("protocol") != "TCP":
         return
@@ -84,9 +94,9 @@ def detect_port_scan(packet):
 
 
 def detect_syn_flood(packet):
-    # TODO: Read threshold values from configuration file
-    threshold = 100
-    window_seconds = 5
+    syn_flood_configuration = DETECTION_CONFIGURATION["syn_flood"]
+    threshold = syn_flood_configuration["threshold"]
+    window_seconds = syn_flood_configuration["window_seconds"]
 
     # Check if packet is a TCP SYN (but not SYN-ACK)
     flags = packet.get("tcp_flags") or ""
@@ -125,9 +135,9 @@ def detect_syn_flood(packet):
 
 
 def detect_icmp_sweep(packet):
-    # TODO: Read threshold values from configuration file
-    threshold = 2 #We only have 2 interfaces on our sample network
-    window_seconds = 10
+    icmp_sweep_configuration = DETECTION_CONFIGURATION["icmp_sweep"]
+    threshold = icmp_sweep_configuration["threshold"]
+    window_seconds = icmp_sweep_configuration["window_seconds"]
 
     if packet.get("protocol") != "ICMP":
         return

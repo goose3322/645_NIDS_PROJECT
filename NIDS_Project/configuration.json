@@ -1,8 +1,27 @@
 {
     "interfaces": [
         {
-            "name": "eth0",
-            "address": "0.0.0.0"
+            "name": "ens5",
+            "address": "172.16.1.229"
+        },
+        {
+            "name": "ens6",
+            "address": "100.67.43.87"
         }
-    ]
+    ],
+    "detection": {
+        "cooldown_seconds": 30,
+        "port_scan": {
+            "threshold": 20,
+            "window_seconds": 10
+        },
+        "syn_flood": {
+            "threshold": 100,
+            "window_seconds": 5
+        },
+        "icmp_sweep": {
+            "threshold": 2,
+            "window_seconds": 10
+        }
+    }
 }

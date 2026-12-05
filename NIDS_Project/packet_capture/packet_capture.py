@@ -8,6 +8,12 @@ from detection_engine.detection_engine import process_packet
 from scapy.all import sniff, IP, IPv6, TCP, UDP, ICMP, ICMPv6EchoRequest, ICMPv6EchoReply
 
 
+CONFIGURATION_PATH = Path(__file__).resolve().parents[1] / "configuration.json"
+
+with CONFIGURATION_PATH.open(encoding="utf-8") as configuration_file:
+    CONFIGURATION = json.load(configuration_file)
+
+
 def packet_to_event(packet, interface):
     """
     Extract useful metadata from a Scapy packet.
@@ -87,7 +93,7 @@ def packet_to_event(packet, interface):
     return event
 
 
-def capture_packets(interface, output_file, packet_count=0):
+def capture_packets(output_file, packet_count=0):
     """
     Capture packets and write normalized events to a JSONL file.
 
@@ -96,8 +102,12 @@ def capture_packets(interface, output_file, packet_count=0):
 
     output_path = Path(output_file)
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    configured_interfaces = [
+        interface_configuration["name"]
+        for interface_configuration in CONFIGURATION["interfaces"]
+    ]
 
-    print(f"Starting packet capture on {interface}")
+    print(f"Capturing packets on: {', '.join(configured_interfaces)}")
     print(f"Writing packet metadata to {output_path}")
 
     captured_count = 0
@@ -108,7 +118,10 @@ def capture_packets(interface, output_file, packet_count=0):
             def process_packet_callback(packet):
                 nonlocal captured_count
 
-                event = packet_to_event(packet, interface)
+                event = packet_to_event(
+                    packet,
+                    getattr(packet, "sniffed_on", interface)
+                )
 
                 if event is not None:
                     # Write packet metadata to JSONL
@@ -122,7 +135,7 @@ def capture_packets(interface, output_file, packet_count=0):
 
 
             sniff(
-                iface=interface,
+                iface=configured_interfaces,
                 prn=process_packet_callback,
                 store=False,
                 count=packet_count,

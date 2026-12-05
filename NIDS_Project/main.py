@@ -10,12 +10,6 @@ def main():
     )
 
     parser.add_argument(
-        "-i", "--interface", 
-        required=True,
-        help="Network interface to monitor"
-    )
-
-    parser.add_argument(
         "-o", "--output",
         default="data/packets.jsonl",
         help="Packet log output file"
@@ -35,7 +29,6 @@ def main():
     print("================================")
 
     capture_packets(
-        interface=args.interface,
         output_file=args.output,
         packet_count=args.count
     )
