@@ -3,6 +3,7 @@ import json
 from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
+from database.database import insert_alert
 
 
 CONFIGURATION_PATH = Path(__file__).resolve().parents[1] / "configuration.json"
@@ -79,12 +80,28 @@ def detect_port_scan(packet):
     # Check the number of unique ports contacted
     if len(ports) >= threshold:
         if should_alert("port_scan", source_ip, timestamp):
-            # TODO: Write alert to db
-            print(
+            message = (
                 f"Potential port scan detected: "
                 f"{source_ip} -> {destination_ip} "
                 f"({len(ports)} unique ports)"
             )
+
+            insert_alert({
+                "timestamp": packet["timestamp"],
+                "rule": "port_scan",
+                "severity": "Medium",
+                "source_ip": source_ip,
+                "destination_ip": destination_ip,
+                "message": message,
+                "event_count": len(ports),
+                "details": {
+                    "unique_ports": list(ports.keys()),
+                    "threshold": threshold,
+                    "window_seconds": window_seconds
+                }
+            })
+
+            print(message)
 
     # Remove empty connection entries
     if not ports:
@@ -125,8 +142,21 @@ def detect_syn_flood(packet):
     # Check how many SYN packets this source sent within the window
     if len(timestamps) >= threshold:
         if should_alert("syn_flood", source_ip, timestamp):
-            # TODO: Write alert to db
-            print(f"Potential SYN flood detected from {source_ip}")
+            message = f"Potential SYN flood detected from {source_ip}"
+
+            insert_alert({
+                "timestamp": packet["timestamp"],
+                "rule": "syn_flood",
+                "severity": "High",
+                "source_ip": source_ip,
+                "destination_ip": packet["dst_ip"],
+                "message": message,
+                "event_count": len(timestamps),
+                "details": {
+                    "threshold": threshold,
+                    "window_seconds": window_seconds
+                }
+            })
 
     # Remove empty queues to conserve memory
     if not timestamps:
@@ -174,12 +204,25 @@ def detect_icmp_sweep(packet):
     # Check number of unique destinations contacted
     if len(destinations) >= threshold:
         if should_alert("icmp_sweep", source_ip, timestamp):
-            # TODO: Write alert to db
-            print(
-                f"Potential ICMP sweep detected: "
-                f"{source_ip} contacted "
+            message = (
+                f"Potential ICMP sweep detected: {source_ip} contacted "
                 f"{len(destinations)} unique destinations"
             )
+
+            insert_alert({
+                "timestamp": packet["timestamp"],
+                "rule": "icmp_sweep",
+                "severity": "Medium",
+                "source_ip": source_ip,
+                "destination_ip": packet["dst_ip"],
+                "message": message,
+                "event_count": len(destinations),
+                "details": {
+                    "destinations": list(destinations.keys()),
+                    "threshold": threshold,
+                    "window_seconds": window_seconds
+                }
+            })
 
     # Remove empty source entries
     if not destinations:

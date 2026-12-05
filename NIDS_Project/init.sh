@@ -8,3 +8,6 @@ sudo apt update
 sudo apt install -y tcpdump libpcap-dev
 
 sudo apt install python3-scapy
+
+#init db
+sudo python3 -m database.database

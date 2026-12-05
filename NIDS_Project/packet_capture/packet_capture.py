@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from detection_engine.detection_engine import process_packet
+from database.database import insert_packet_event
 
 from scapy.all import sniff, IP, IPv6, TCP, UDP, ICMP, ICMPv6EchoRequest, ICMPv6EchoReply
 
@@ -127,6 +128,9 @@ def capture_packets(output_file, packet_count=0):
                     # Write packet metadata to JSONL
                     file.write(json.dumps(event) + "\n")
                     file.flush()
+
+                    # Write packet metadata to SQLite
+                    insert_packet_event(event)
 
                     captured_count += 1
 
