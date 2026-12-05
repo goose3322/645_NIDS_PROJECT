@@ -113,10 +113,6 @@ def capture_packets(interface, output_file, packet_count=0):
 
                     captured_count += 1
 
-                    print(
-                        f"[{event['protocol']}] "
-                        f"{event['src_ip']} -> {event['dst_ip']}"
-                    )
 
             sniff(
                 iface=interface,
