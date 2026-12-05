@@ -56,7 +56,7 @@ def detect_syn_flood(packet):
     window_seconds = 5
 
     # Check if packet is a TCP SYN (but not SYN-ACK)
-    flags = packet.get("tcp_flags", "")
+    flags = packet.get("tcp_flags") or ""
     if "S" not in flags or "A" in flags:
         return
 
