@@ -6,7 +6,7 @@ from detection_engine.detection_engine import (
 )
 
 def replay_packets():
-    with open("data/packets.jsonl", "r") as file:
+    with open("packet_capture/data/packets.jsonl", "r") as file:
         for line in file:
             packet = json.loads(line)
 
