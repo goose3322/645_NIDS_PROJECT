@@ -120,7 +120,7 @@ def capture_packets(output_file, packet_count=0):
 
                 event = packet_to_event(
                     packet,
-                    getattr(packet, "sniffed_on", interface)
+                    getattr(packet, "sniffed_on", "unknown")
                 )
 
                 if event is not None:
@@ -159,12 +159,6 @@ if __name__ == "__main__":
     )
 
     parser.add_argument(
-        "-i", "--interface",
-        required=True,
-        help="Network interface to monitor"
-    )
-
-    parser.add_argument(
         "-o", "--output",
         default="data/packets.jsonl",
         help="Output JSONL file"
@@ -180,7 +174,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     capture_packets(
-        interface=args.interface,
         output_file=args.output,
         packet_count=args.count
     )
