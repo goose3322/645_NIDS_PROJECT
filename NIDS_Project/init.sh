@@ -38,7 +38,7 @@ python3 -m database.database
 
 # Install frontend dependencies
 echo "Installing React frontend dependencies..."
-cd "$PROJECT_DIR/dashboard/frontend"
+cd "$PROJECT_DIR/dashboard/frontend/nids-dashboard"
 npm install
 
 echo "Project initialization complete!"

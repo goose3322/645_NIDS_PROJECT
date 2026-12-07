@@ -4,7 +4,30 @@ import { Card, Box, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { Doughnut } from "react-chartjs-2";
 
-import "./chartConfig";
+
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  ArcElement,
+  Tooltip,
+  Legend,
+  Filler,
+} from "chart.js";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  ArcElement,
+  Tooltip,
+  Legend,
+  Filler
+);
+
 
 export default function SeverityChart({ stats }) {
   const theme = useTheme();
