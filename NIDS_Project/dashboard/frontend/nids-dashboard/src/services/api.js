@@ -29,5 +29,5 @@ export function getAlerts({ severity = "", limit = 50 } = {}) {
     params.set("severity", severity);
   }
 
-  return fetchApi(`/recent-alerts?${params.toString()}`);
+  return fetchApi(`/alerts?${params.toString()}`);
 }
