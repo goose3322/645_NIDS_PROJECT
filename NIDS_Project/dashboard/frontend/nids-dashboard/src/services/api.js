@@ -1,11 +1,9 @@
 // services/api.js
 
-const API_URL = "http://127.0.0.1:5000";
-
 
 
 async function fetchApi(endpoint) {
-  const response = await fetch(`${API_URL}${endpoint}`);
+  const response = await fetch(endpoint);
 
   if (!response.ok) {
     throw new Error(`API request failed: ${response.status}`);
