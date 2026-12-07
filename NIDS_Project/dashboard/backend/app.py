@@ -151,7 +151,7 @@ DUMMY_ALERTS = [
 
 
 @app.route("/recent-alerts", methods=["GET"])
-def get_alerts():
+def get_recent_alerts():
     severity = request.args.get("severity")
     limit = request.args.get("limit", default=50, type=int)
 
