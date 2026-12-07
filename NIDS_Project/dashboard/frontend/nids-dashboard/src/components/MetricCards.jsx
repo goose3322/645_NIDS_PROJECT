@@ -47,13 +47,13 @@ export default function MetricCards() {
   useEffect(() => {
     async function loadMetrics() {
       try {
-        const response = await fetch("http://localhost:5000/metrics");
+        const response = await fetch("http://localhost:5000/dashboard-stats");
         const data = await response.json();
         setMetrics((prevMetrics) => {
           const updatedMetrics = [...prevMetrics];
-          updatedMetrics[0].value = data.packets;
+          updatedMetrics[0].value = data.total_packets;
           updatedMetrics[1].value = data.total_alerts;
-          updatedMetrics[2].value = data.high_severity;
+          updatedMetrics[2].value = data.high_alerts;
           updatedMetrics[3].value = data.interfaces;
           return updatedMetrics;
         });
