@@ -22,6 +22,16 @@ export function getAlertStats() {
   return fetchApi("/alert-stats");
 }
 
+export function getAlerts({ severity = "", limit = 50 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) });
+
+  if (severity) {
+    params.set("severity", severity);
+  }
+
+  return fetchApi(`/alerts?${params.toString()}`);
+}
+
 export async function getDashboardStats() {
     return fetchApi("/dashboard-stats");
 }
