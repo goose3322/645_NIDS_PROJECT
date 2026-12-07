@@ -185,7 +185,7 @@ def insert_alert(alert):
 # GETS
 # ========================
 
-def get_alert_stats():
+def db_get_alert_stats():
     connection = get_connection()
 
     try:
@@ -215,7 +215,7 @@ def get_alert_stats():
         connection.close()
 
 
-def get_traffic_stats():
+def db_get_traffic_stats():
     connection = get_connection()
 
     try:
@@ -287,7 +287,7 @@ def get_traffic_stats():
     finally:
         connection.close()
     
-def get_dashboard_stats():
+def db_get_dashboard_stats():
     connection = get_connection()
 
     try:
@@ -321,7 +321,7 @@ def get_dashboard_stats():
     finally:
         connection.close()    
         
-def get_recent_alerts(limit=50, severity=None):
+def db_get_recent_alerts(limit=50, severity=None):
     connection = get_connection()
 
     try:
