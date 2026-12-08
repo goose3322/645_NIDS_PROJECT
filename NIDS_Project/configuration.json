@@ -1,12 +1,12 @@
 {
     "interfaces": [
         {
-            "name": "ens5",
-            "address": "172.16.1.229"
+            "name": "eth0",
+            "address": "192.168.35.45"
         },
         {
-            "name": "ens6",
-            "address": "100.67.43.87"
+            "name": "eth1",
+            "address": "100.67.87.164"
         }
     ],
     "detection": {
